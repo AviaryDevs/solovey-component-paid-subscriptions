@@ -1,4 +1,4 @@
-package paidsub
+package telegram
 
 import (
 	"fmt"
