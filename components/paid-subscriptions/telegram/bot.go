@@ -1,3 +1,5 @@
+//go:build !minimal
+
 package telegram
 
 import (
@@ -8,7 +10,7 @@ import (
 	"sync"
 	"time"
 
-	integrationtelegram "github.com/MalenkiySolovey/solovey-ui/internal/integrations/telegram"
+	integrationtelegram "github.com/MalenkiySolovey/solovey-ui/componentkit/telegram"
 	logger "github.com/MalenkiySolovey/solovey-ui/logger"
 	"github.com/MalenkiySolovey/solovey-ui/service"
 	"github.com/MalenkiySolovey/solovey-ui/util/ratelimit"
@@ -17,7 +19,7 @@ import (
 // Bot is the long-poll receiver for the client-facing Telegram bot. One Bot
 // instance is the sole getUpdates consumer for its token.
 type Bot struct {
-	setting      service.SettingService
+	setting      paidSettings
 	stats        service.StatsService
 	payments     *paymentCoordinator
 	client       *http.Client
@@ -91,7 +93,7 @@ func newSenderBot() (*Bot, error) {
 		return nil, fmt.Errorf("paidsub: bot token not configured")
 	}
 	poll, _ := b.setting.GetPaidSubBotPollSeconds()
-	client, err := service.NewPaidSubHTTPClient(time.Duration(poll+10) * time.Second)
+	client, err := newPaidSubHTTPClient(time.Duration(poll+10) * time.Second)
 	if err != nil {
 		return nil, err
 	}
@@ -135,7 +137,7 @@ func (b *Bot) run(ctx context.Context, done chan struct{}) {
 			continue
 		}
 		poll, _ := b.setting.GetPaidSubBotPollSeconds()
-		client, err := service.NewPaidSubHTTPClient(time.Duration(poll+10) * time.Second)
+		client, err := newPaidSubHTTPClient(time.Duration(poll+10) * time.Second)
 		if err != nil {
 			logger.Warning("paidsub: build http client: ", err)
 			if sleepCtx(ctx, backoff) {
