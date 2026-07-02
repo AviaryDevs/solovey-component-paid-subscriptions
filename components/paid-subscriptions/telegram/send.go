@@ -1,3 +1,5 @@
+//go:build !minimal
+
 package telegram
 
 import (
@@ -10,8 +12,8 @@ import (
 	"net/url"
 	"strconv"
 
-	integrationtelegram "github.com/MalenkiySolovey/solovey-ui/internal/integrations/telegram"
-	paidprovider "github.com/MalenkiySolovey/solovey-ui/internal/subscriptions/paid/provider"
+	integrationtelegram "github.com/MalenkiySolovey/solovey-ui/componentkit/telegram"
+	paidprovider "github.com/MalenkiySolovey/solovey-ui/components/paid-subscriptions/internal/paid/provider"
 )
 
 func (b *Bot) transport() *integrationtelegram.BotClient {
