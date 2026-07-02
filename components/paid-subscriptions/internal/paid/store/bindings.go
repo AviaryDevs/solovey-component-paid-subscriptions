@@ -1,8 +1,8 @@
 package store
 
 import (
+	paid "github.com/MalenkiySolovey/solovey-ui/components/paid-subscriptions/internal/paid"
 	"github.com/MalenkiySolovey/solovey-ui/database/model"
-	paid "github.com/MalenkiySolovey/solovey-ui/internal/subscriptions/paid"
 	"gorm.io/gorm"
 )
 
