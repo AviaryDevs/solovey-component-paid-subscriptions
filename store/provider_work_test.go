@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"testing"
 
-	paid "github.com/MalenkiySolovey/solovey-component-paid-subscriptions"
-	"github.com/MalenkiySolovey/solovey-component-paid-subscriptions/provider"
+	paid "github.com/AviaryDevs/solovey-component-paid-subscriptions"
+	"github.com/AviaryDevs/solovey-component-paid-subscriptions/provider"
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
 )

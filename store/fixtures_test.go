@@ -4,7 +4,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	paid "github.com/MalenkiySolovey/solovey-component-paid-subscriptions"
+	paid "github.com/AviaryDevs/solovey-component-paid-subscriptions"
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
 )

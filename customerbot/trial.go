@@ -6,8 +6,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/MalenkiySolovey/solovey-component-paid-subscriptions"
-	"github.com/MalenkiySolovey/solovey-component-paid-subscriptions/store"
+	"github.com/AviaryDevs/solovey-component-paid-subscriptions"
+	"github.com/AviaryDevs/solovey-component-paid-subscriptions/store"
 )
 
 // TrialClient is a proposal for the Panel's canonical client creation command.

@@ -9,8 +9,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/MalenkiySolovey/solovey-component-paid-subscriptions"
-	"github.com/MalenkiySolovey/solovey-component-paid-subscriptions/provider"
+	"github.com/AviaryDevs/solovey-component-paid-subscriptions"
+	"github.com/AviaryDevs/solovey-component-paid-subscriptions/provider"
 	"gorm.io/gorm"
 )
 

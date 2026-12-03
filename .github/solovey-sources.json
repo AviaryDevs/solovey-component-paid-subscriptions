@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "references": {
+    "component-paid-subscriptions.module": "github.com/AviaryDevs/solovey-component-paid-subscriptions",
+    "frontend.repository": "MalenkiySolovey/solovey-frontend"
+  },
+  "registryProjectionSHA256": "982406fdc4192ef13032a7c70a8b5dc4637adda80f707e32ac937061221b8411"
+}

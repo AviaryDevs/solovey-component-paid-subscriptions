@@ -5,9 +5,9 @@ import (
 	"fmt"
 	"strings"
 
-	paidcore "github.com/MalenkiySolovey/solovey-component-paid-subscriptions"
-	paidprovider "github.com/MalenkiySolovey/solovey-component-paid-subscriptions/provider"
-	commerce "github.com/MalenkiySolovey/solovey-component-paid-subscriptions/store"
+	paidcore "github.com/AviaryDevs/solovey-component-paid-subscriptions"
+	paidprovider "github.com/AviaryDevs/solovey-component-paid-subscriptions/provider"
+	commerce "github.com/AviaryDevs/solovey-component-paid-subscriptions/store"
 )
 
 func (b *Handler) cmdBuy(ctx context.Context, chatID int64, tgID int64, l Language) {

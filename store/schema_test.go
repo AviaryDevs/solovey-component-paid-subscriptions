@@ -3,7 +3,7 @@ package store
 import (
 	"testing"
 
-	paid "github.com/MalenkiySolovey/solovey-component-paid-subscriptions"
+	paid "github.com/AviaryDevs/solovey-component-paid-subscriptions"
 )
 
 func TestEnsureSchemaIdempotent(t *testing.T) {

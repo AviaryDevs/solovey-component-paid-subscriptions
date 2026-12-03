@@ -6,11 +6,11 @@ import (
 	"fmt"
 	"strings"
 
-	commerce "github.com/MalenkiySolovey/solovey-component-paid-subscriptions/store"
+	commerce "github.com/AviaryDevs/solovey-component-paid-subscriptions/store"
 	"gorm.io/gorm"
 
-	paidcore "github.com/MalenkiySolovey/solovey-component-paid-subscriptions"
-	paidprovider "github.com/MalenkiySolovey/solovey-component-paid-subscriptions/provider"
+	paidcore "github.com/AviaryDevs/solovey-component-paid-subscriptions"
+	paidprovider "github.com/AviaryDevs/solovey-component-paid-subscriptions/provider"
 )
 
 func (b *Handler) cmdStart(ctx context.Context, chatID int64, from *User, l Language) {

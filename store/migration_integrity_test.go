@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"testing"
 
-	paid "github.com/MalenkiySolovey/solovey-component-paid-subscriptions"
+	paid "github.com/AviaryDevs/solovey-component-paid-subscriptions"
 )
 
 func TestExistingSchemaUpgradePreservesFinancialEvidence(t *testing.T) {
