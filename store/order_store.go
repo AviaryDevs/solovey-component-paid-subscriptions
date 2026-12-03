@@ -4,8 +4,8 @@ import (
 	"encoding/json"
 	"errors"
 
-	paid "github.com/MalenkiySolovey/solovey-component-paid-subscriptions"
-	paidprovider "github.com/MalenkiySolovey/solovey-component-paid-subscriptions/provider"
+	paid "github.com/AviaryDevs/solovey-component-paid-subscriptions"
+	paidprovider "github.com/AviaryDevs/solovey-component-paid-subscriptions/provider"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 )

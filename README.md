@@ -21,6 +21,8 @@ does not start a scheduler, read Panel settings or deliver notifications.
 `frontend/` owns the existing Classic and Nexus contribution and locales.
 The source job checks it against the Frontend SDK recorded in
 `HOST_UI_PIN.json`. It does not open a second session or HTTP client.
+The committed source projection supplies the current SDK checkout location;
+the SDK commit and file checksums remain pinned in `HOST_UI_PIN.json`.
 
 Adapted from `MalenkiySolovey/solovey-ui` at
 `b7bdf123c1033700532f47e2f8488a03d6415bcf`,

@@ -6,8 +6,8 @@ import (
 	"strings"
 	"time"
 
-	paidcore "github.com/MalenkiySolovey/solovey-component-paid-subscriptions"
-	commerce "github.com/MalenkiySolovey/solovey-component-paid-subscriptions/store"
+	paidcore "github.com/AviaryDevs/solovey-component-paid-subscriptions"
+	commerce "github.com/AviaryDevs/solovey-component-paid-subscriptions/store"
 )
 
 func MenuKeyboard(l Language) *Keyboard {

@@ -6,9 +6,9 @@ import (
 	"fmt"
 	"testing"
 
-	paid "github.com/MalenkiySolovey/solovey-component-paid-subscriptions"
-	"github.com/MalenkiySolovey/solovey-component-paid-subscriptions/provider"
-	"github.com/MalenkiySolovey/solovey-component-paid-subscriptions/store"
+	paid "github.com/AviaryDevs/solovey-component-paid-subscriptions"
+	"github.com/AviaryDevs/solovey-component-paid-subscriptions/provider"
+	"github.com/AviaryDevs/solovey-component-paid-subscriptions/store"
 	"gorm.io/gorm"
 )
 
