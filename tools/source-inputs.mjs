@@ -40,11 +40,18 @@ switch (process.argv[2]) {
     for (const path of go('list', '-m', '-f', '{{.Path}}', 'all').trim().split(/\r?\n/)) {
       assert.ok(!isFirstParty(path) || allowed.has(path), `Unregistered Paid dependency: ${path}`)
     }
-    assert.deepEqual(mod.Require.filter(({ Path, Indirect }) => !Indirect && isFirstParty(Path)).map(({ Path }) => Path), [backend])
-    const packages = go('list', './...').trim().split(/\r?\n/).filter(path => path !== `${own}/panelstore`)
-    const format = '{{with .Module}}{{if not .Main}}{{.Path}}{{end}}{{end}}'
-    for (const path of go('list', '-deps', '-test', '-f', format, ...packages).trim().split(/\r?\n/)) {
-      assert.ok(!isFirstParty(path), `Only the Paid Panel adapter may link another Solovey owner: ${path}`)
+    const host = `${namespace}/solovey-host`
+    assert.deepEqual(mod.Require.filter(({ Path, Indirect }) => !Indirect && isFirstParty(Path)).map(({ Path }) => Path), [backend, host])
+    const hostTelegram = new Set([`${host}/componentkit/telegram`, `${host}/httpheader`, `${host}/redact`])
+    const format = '{{if .Module}}{{if not .Module.Main}}{{.Module.Path}}|{{.ImportPath}}{{end}}{{end}}'
+    for (const ownerPackage of go('list', './...').trim().split(/\r?\n/)) {
+      for (const row of go('list', '-deps', '-test', '-f', format, ownerPackage).trim().split(/\r?\n/)) {
+        const [module, imported] = row.trim().split('|')
+        if (!imported || !isFirstParty(module)) continue
+        if (ownerPackage === `${own}/panelstore` && module === backend) continue
+        if (ownerPackage === `${own}/customerbot` && hostTelegram.has(imported)) continue
+        assert.fail(`Unexpected Paid package dependency: ${ownerPackage} -> ${imported}`)
+      }
     }
     console.log('Paid source projection and dependency boundaries verified')
     break
