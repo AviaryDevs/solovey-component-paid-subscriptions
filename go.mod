@@ -9,6 +9,7 @@ require (
 
 require (
 	github.com/AviaryDevs/solovey-backend v0.1.6
+	github.com/AviaryDevs/solovey-host v0.12.11
 	github.com/jinzhu/inflection v1.0.0 // indirect
 	github.com/jinzhu/now v1.1.5 // indirect
 	github.com/mattn/go-sqlite3 v1.14.49 // indirect
