@@ -4,3 +4,8 @@ Derived from MalenkiySolovey/solovey-ui under GPL-3.0-only.
 The original source history is retained in solovey-ui.
 The maintenance and customer workflows originally developed in Product retain
 the same ComponentID, settings, and transaction semantics in this module.
+
+Customer bot QR rendering was relocated without source edits before adaptation.
+The imported Git ancestry keeps both historical source renames and author/date
+metadata, with Original-Commit links to the original Product commits. Source:
+https://github.com/AviaryDevs/solovey-ui/blob/b528a58fa1cc0b2dc7e011dde0d50ca11479e3b1/components/paid-subscriptions/telegram/qr.go

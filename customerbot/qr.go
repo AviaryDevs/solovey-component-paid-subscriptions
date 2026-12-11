@@ -1,6 +1,4 @@
-//go:build !minimal
-
-package telegram
+package customerbot
 
 import (
 	"fmt"
@@ -12,9 +10,9 @@ import (
 // abuse. Subscription URLs and share links are well under this.
 const maxQRInputBytes = 1500
 
-// renderQR encodes content into a PNG QR code. The size is fixed; input length
+// RenderQR encodes content into a PNG QR code. The size is fixed; input length
 // is capped.
-func renderQR(content string) ([]byte, error) {
+func RenderQR(content string) ([]byte, error) {
 	if content == "" {
 		return nil, fmt.Errorf("empty qr content")
 	}
