@@ -12,7 +12,8 @@ claims. It accepts the Panel's connection and does not open a database.
 
 The Panel-only `panelstore` adapters use the existing Backend Client models
 and entitlement operations. The commerce and provider packages build
-independently of Backend.
+independently of Backend. The Panel reads setting keys, defaults, schema and
+validation from `settings`. Backend retains setting storage and encryption.
 
 Backend owns Client quota, expiry, accounting, audit and the transaction
 boundary for settlement, refund and recovery. `workflow` owns a bounded

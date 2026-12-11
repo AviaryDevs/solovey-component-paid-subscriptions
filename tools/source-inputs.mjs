@@ -42,6 +42,10 @@ switch (process.argv[2]) {
     }
     const host = `${namespace}/solovey-host`
     assert.deepEqual(mod.Require.filter(({ Path, Indirect }) => !Indirect && isFirstParty(Path)).map(({ Path }) => Path), [backend, host])
+    const settingsDependencies = new Set([
+      ...['settings/catalog', 'settings/schema', 'settings/validation', 'security/ssrf'].map(path => `${backend}/${path}`),
+      ...['hostref', 'coreruntime', 'outbounds', 'subscriptions/clientfacts', 'subscriptions/protocoldefaults', 'subscriptions/canonical'].map(path => `${host}/${path}`),
+    ])
     const hostTelegram = new Set([`${host}/componentkit/telegram`, `${host}/httpheader`, `${host}/redact`])
     const format = '{{if .Module}}{{if not .Module.Main}}{{.Module.Path}}|{{.ImportPath}}{{end}}{{end}}'
     for (const ownerPackage of go('list', './...').trim().split(/\r?\n/)) {
@@ -50,10 +54,20 @@ switch (process.argv[2]) {
         if (!imported || !isFirstParty(module)) continue
         if (ownerPackage === `${own}/panelstore` && module === backend) continue
         if (ownerPackage === `${own}/customerbot` && hostTelegram.has(imported)) continue
+        if (ownerPackage === `${own}/settings` && settingsDependencies.has(imported)) continue
         assert.fail(`Unexpected Paid package dependency: ${ownerPackage} -> ${imported}`)
       }
     }
-    console.log('Paid source projection and dependency boundaries verified')
+    const transfer = read('../owner-transfer.json')
+    const git = (...args) => execFileSync('git', args, { encoding: 'utf8' }).trim()
+    assert.equal(transfer.version, 1)
+    for (const sha of [transfer.sourceCommit, transfer.filteredHistory, transfer.relocation]) assert.match(sha, /^[a-f0-9]{40}$/)
+    git('merge-base', '--is-ancestor', transfer.filteredHistory, transfer.relocation)
+    git('merge-base', '--is-ancestor', transfer.relocation, 'HEAD')
+    for (const [original, relocated] of Object.entries(transfer.files)) {
+      assert.equal(git('rev-parse', `${transfer.filteredHistory}:${original}`), git('rev-parse', `${transfer.relocation}:${relocated}`), relocated)
+    }
+    console.log('Paid source projection, retained settings history, and dependency boundaries verified')
     break
   }
   default:
