@@ -10,6 +10,10 @@ existing five-table schema v4 and commercial models. `store` contains commerce
 queries for tariffs, orders, customer bindings, invoice recovery and refund
 claims. It accepts the Panel's connection and does not open a database.
 
+The Panel-only `panelstore` adapters use the existing Backend Client models
+and entitlement operations. The commerce and provider packages build
+independently of Backend.
+
 Backend owns Client quota, expiry, accounting, audit and the transaction
 boundary for settlement, refund and recovery. `workflow` owns a bounded
 poll/reconcile/cancel pass, invoked only by the Panel's existing scheduler.

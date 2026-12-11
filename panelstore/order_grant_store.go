@@ -1,4 +1,4 @@
-package store
+package panelstore
 
 import (
 	"github.com/AviaryDevs/solovey-backend/storage/sqlite"

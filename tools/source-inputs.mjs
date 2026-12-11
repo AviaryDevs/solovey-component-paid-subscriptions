@@ -30,11 +30,21 @@ switch (process.argv[2]) {
     const provenance = new URL(read('../SOURCE_PROVENANCE.json').originalRepository)
     assert.equal(provenance.origin, 'https://github.com')
     const owners = new Set([own.split('/')[1], repository.split('/')[0], provenance.pathname.split('/')[1]].map(s => s.toLowerCase()))
-    for (const line of go('list', '-m', '-f', '{{.Path}}', 'all').trim().split(/\r?\n/)) {
-      if (line === own) continue
-      const name = /^github\.com\/([^/]+)\/([^/]+)/i.exec(line)
-      assert.ok(!name || (!owners.has(name[1].toLowerCase()) && !/^solovey-/i.test(name[2])),
-        `Paid must not depend on another Solovey owner: ${line}`)
+    const isFirstParty = path => {
+      const name = /^github\.com\/([^/]+)\/([^/]+)/i.exec(path)
+      return name && (owners.has(name[1].toLowerCase()) || /^solovey-/i.test(name[2]))
+    }
+    const namespace = own.slice(0, own.lastIndexOf('/'))
+    const backend = `${namespace}/solovey-backend`
+    const allowed = new Set([own, backend, `${namespace}/solovey-host`, `${namespace}/solovey-contracts`])
+    for (const path of go('list', '-m', '-f', '{{.Path}}', 'all').trim().split(/\r?\n/)) {
+      assert.ok(!isFirstParty(path) || allowed.has(path), `Unregistered Paid dependency: ${path}`)
+    }
+    assert.deepEqual(mod.Require.filter(({ Path, Indirect }) => !Indirect && isFirstParty(Path)).map(({ Path }) => Path), [backend])
+    const packages = go('list', './...').trim().split(/\r?\n/).filter(path => path !== `${own}/panelstore`)
+    const format = '{{with .Module}}{{if not .Main}}{{.Path}}{{end}}{{end}}'
+    for (const path of go('list', '-deps', '-test', '-f', format, ...packages).trim().split(/\r?\n/)) {
+      assert.ok(!isFirstParty(path), `Only the Paid Panel adapter may link another Solovey owner: ${path}`)
     }
     console.log('Paid source projection and dependency boundaries verified')
     break

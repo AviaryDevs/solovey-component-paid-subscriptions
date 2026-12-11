@@ -1,4 +1,4 @@
-package store
+package panelstore
 
 import (
 	"encoding/json"
