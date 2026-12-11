@@ -7,6 +7,8 @@ require (
 	gorm.io/gorm v1.31.1
 )
 
+require golang.org/x/net v0.62.0 // indirect
+
 require (
 	github.com/AviaryDevs/solovey-backend v0.1.6
 	github.com/AviaryDevs/solovey-host v0.12.11

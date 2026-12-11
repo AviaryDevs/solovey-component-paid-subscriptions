@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "sourceRepository": "AviaryDevs/solovey-ui",
+  "sourceCommit": "f92dd8137a31af279cc7a5e126060571f9831da3",
+  "filteredHistory": "5608d84913170fbd60109d400ebea9f1e628320d",
+  "relocation": "223fd67d6c33a55a85193807c2de38c068b7bd6a",
+  "files": {
+    "components/paid-subscriptions/internal/settings/settings.go": "settings/settings.go",
+    "components/paid-subscriptions/settings_contribution.go": "settings/schema.go",
+    "components/paid-subscriptions/component_test.go": "settings/panel_contract_test.go"
+  }
+}
