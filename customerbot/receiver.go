@@ -1,131 +1,40 @@
 //go:build !minimal
 
-package telegram
+package customerbot
 
 import (
 	"context"
 	"errors"
-	"fmt"
 	"net/http"
-	"sync"
 	"time"
 
-	"github.com/AviaryDevs/solovey-backend/http/ratelimit"
-	dbsqlite "github.com/AviaryDevs/solovey-backend/storage/sqlite"
-	integrationtelegram "github.com/AviaryDevs/solovey-ui/componentkit/telegram"
-	logger "github.com/AviaryDevs/solovey-ui/logger"
-	"github.com/AviaryDevs/solovey-ui/service"
+	hosttelegram "github.com/AviaryDevs/solovey-host/componentkit/telegram"
 )
 
-// Bot is the long-poll receiver for the client-facing Telegram bot. One Bot
-// instance is the sole getUpdates consumer for its token.
-type Bot struct {
-	setting      paidSettings
-	stats        service.StatsService
-	runtime      *service.Runtime
-	payments     *paymentCoordinator
-	client       *http.Client
-	token        string
-	cmdLimiter   *ratelimit.FixedWindow[int64]
-	startLimiter *ratelimit.FixedWindow[int64]
+// PollSettings is the persisted customer-bot state on an admitted database generation.
+type PollSettings interface {
+	GetPaidSubEnabled() (bool, error)
+	GetPaidSubBotToken() (string, error)
+	GetPaidSubBotPollSeconds() (int, error)
+	GetPaidSubUpdateOffset() (int64, error)
+	SetPaidSubUpdateOffset(int64) error
 }
 
-func newBot() *Bot {
-	return &Bot{
-		payments:     newPaymentCoordinator(),
-		cmdLimiter:   ratelimit.NewFixedWindow[int64](time.Minute, 20, 8192, 0),
-		startLimiter: ratelimit.NewFixedWindow[int64](time.Minute, 0, 8192, 0),
-	}
+type FetchUpdates func(context.Context, int64, int) ([]Update, error)
+type UpdateHandler func(context.Context, *Update)
+
+// PollBindings crosses only the Panel's transport, audit and stored-state seams.
+// The caller holds its database generation for one iteration, not during backoff.
+type PollBindings struct {
+	Settings    PollSettings
+	Open        func(token string, seconds int) (FetchUpdates, error)
+	BindHandler func() UpdateHandler
+	Warning     func(...any)
 }
 
-func newBotWithRuntime(runtime *service.Runtime) *Bot {
-	bot := newBot()
-	bot.runtime = runtime
-	bot.stats.Runtime = runtime
-	bot.payments = newPaymentCoordinator(runtime)
-	return bot
-}
-
-func nowUnix() int64 { return time.Now().Unix() }
-
-// ---- lifecycle (package singleton) ----
-
-var (
-	botMu     sync.Mutex
-	botCancel context.CancelFunc
-	botDone   chan struct{}
-)
-
-// StartBot launches the receiver goroutine if not already running. Idempotent.
-func StartBot(runtime *service.Runtime) {
-	botMu.Lock()
-	defer botMu.Unlock()
-	if botCancel != nil {
-		return
-	}
-	ctx, cancel := context.WithCancel(context.Background())
-	done := make(chan struct{})
-	botCancel = cancel
-	botDone = done
-	b := newBotWithRuntime(runtime)
-	go b.run(ctx, done)
-}
-
-// StopBot signals the receiver to stop and waits up to ctx for it to finish.
-func StopBot(ctx context.Context) error {
-	if ctx == nil {
-		ctx = context.Background()
-	}
-	botMu.Lock()
-	cancel := botCancel
-	done := botDone
-	botMu.Unlock()
-	if cancel == nil {
-		return nil
-	}
-	cancel()
-	if done == nil {
-		return nil
-	}
-	select {
-	case <-done:
-		botMu.Lock()
-		if botDone == done {
-			botCancel = nil
-			botDone = nil
-		}
-		botMu.Unlock()
-		return nil
-	case <-ctx.Done():
-		return ctx.Err()
-	}
-}
-
-// newSenderBot builds a Bot ready to SEND (not poll) — used by the payment poll
-// job to notify users out-of-band. Returns an error if the bot token is unset.
-func newSenderBot(runtime ...*service.Runtime) (*Bot, error) {
-	var hostRuntime *service.Runtime
-	if len(runtime) > 0 {
-		hostRuntime = runtime[0]
-	}
-	b := newBotWithRuntime(hostRuntime)
-	token, err := b.setting.GetPaidSubBotToken()
-	if err != nil || token == "" {
-		return nil, fmt.Errorf("paidsub: bot token not configured")
-	}
-	poll, _ := b.setting.GetPaidSubBotPollSeconds()
-	client, err := newPaidSubHTTPClient(b.runtime, time.Duration(poll+10)*time.Second)
-	if err != nil {
-		return nil, err
-	}
-	b.client = client
-	b.token = token
-	return b, nil
-}
-
-func (b *Bot) closeIdleConnections() {
-	if b != nil && b.client != nil {
-		b.client.CloseIdleConnections()
+func (b PollBindings) warn(values ...any) {
+	if b.Warning != nil {
+		b.Warning(values...)
 	}
 }
 
@@ -141,60 +50,46 @@ func sleepCtx(ctx context.Context, d time.Duration) bool {
 	}
 }
 
-func (b *Bot) run(ctx context.Context, done chan struct{}) {
-	defer close(done)
-	defer func() {
-		if b.client != nil {
-			b.client.CloseIdleConnections()
-		}
-	}()
+// RunPolling drives the existing receiver until cancellation. It does not
+// start a goroutine or hold caller resources while waiting between iterations.
+func RunPolling(ctx context.Context, iterate func(context.Context, time.Duration) (time.Duration, time.Duration)) {
 	backoff := time.Second
 	for {
 		if ctx.Err() != nil {
 			return
 		}
-		var wait time.Duration
-		wait, backoff = b.pollIteration(ctx, backoff)
+		wait, next := iterate(ctx, backoff)
+		backoff = next
 		if ctx.Err() != nil || (wait > 0 && sleepCtx(ctx, wait)) {
 			return
 		}
 	}
 }
 
-// One finite iteration owns token/config/offset reads, provider I/O, handling
-// and offset writes on a single DB generation. Backoff owns no DB admission.
-func (b *Bot) pollIteration(ctx context.Context, backoff time.Duration) (time.Duration, time.Duration) {
+// Iterate runs one finite poll on the admitted generation. An interrupted
+// update is redelivered; only completed updates advance the persisted cursor.
+func (b PollBindings) Iterate(ctx context.Context, backoff time.Duration) (time.Duration, time.Duration) {
 	const maxBackoff = 60 * time.Second
-	ctx, release, err := dbsqlite.AcquireOperation(ctx)
-	if err != nil {
-		return 5 * time.Second, backoff
-	}
-	defer release()
-	enabled, err := b.setting.GetPaidSubEnabled()
+	enabled, err := b.Settings.GetPaidSubEnabled()
 	if err != nil || !enabled {
 		return 5 * time.Second, backoff
 	}
-	token, err := b.setting.GetPaidSubBotToken()
+	token, err := b.Settings.GetPaidSubBotToken()
 	if err != nil || token == "" {
 		return 5 * time.Second, backoff
 	}
-	poll, _ := b.setting.GetPaidSubBotPollSeconds()
-	client, err := newPaidSubHTTPClient(b.runtime, time.Duration(poll+10)*time.Second)
+	poll, _ := b.Settings.GetPaidSubBotPollSeconds()
+	getUpdates, err := b.Open(token, poll)
 	if err != nil {
-		logger.Warning("paidsub: build http client: ", err)
+		b.warn("paidsub: build http client: ", err)
 		return backoff, nextBackoff(backoff, maxBackoff)
 	}
-	// Retain the existing transport cleanup when replacing each poll client.
-	if b.client != nil && b.client != client {
-		b.client.CloseIdleConnections()
-	}
-	b.client, b.token = client, token
-	offset, err := b.setting.GetPaidSubUpdateOffset()
+	offset, err := b.Settings.GetPaidSubUpdateOffset()
 	if err != nil || offset < 0 {
-		logger.Warning("paidsub: read update offset: invalid persisted value")
+		b.warn("paidsub: read update offset: invalid persisted value")
 		return backoff, nextBackoff(backoff, maxBackoff)
 	}
-	updates, err := b.getUpdates(ctx, offset, poll)
+	updates, err := getUpdates(ctx, offset, poll)
 	if err != nil {
 		if ctx.Err() != nil {
 			return 0, backoff
@@ -202,12 +97,12 @@ func (b *Bot) pollIteration(ctx context.Context, backoff time.Duration) (time.Du
 		return b.classifyError(err, backoff), nextBackoff(backoff, maxBackoff)
 	}
 	maxID := offset
-	handler := b.customerHandler(dbsqlite.DB())
+	handle := b.BindHandler()
 	for i := range updates {
 		if ctx.Err() != nil {
 			break
 		}
-		handler.HandleUpdate(ctx, &updates[i])
+		handle(ctx, &updates[i])
 		if ctx.Err() != nil {
 			// Redeliver the interrupted update. Durable payment transitions
 			// are idempotent even if cancellation followed a successful commit.
@@ -218,8 +113,8 @@ func (b *Bot) pollIteration(ctx context.Context, backoff time.Duration) (time.Du
 		}
 	}
 	if maxID != offset {
-		if err := b.setting.SetPaidSubUpdateOffset(maxID); err != nil {
-			logger.Warning("paidsub: persist offset: ", err)
+		if err := b.Settings.SetPaidSubUpdateOffset(maxID); err != nil {
+			b.warn("paidsub: persist offset: ", err)
 		}
 	}
 	return 0, time.Second
@@ -236,26 +131,24 @@ func nextBackoff(cur, max time.Duration) time.Duration {
 // classifyError returns how long to wait after a getUpdates failure, handling
 // 409 (a second consumer / webhook set) and 401 (revoked token) specially. It
 // never logs the token (APIError carries only code and description).
-func (b *Bot) classifyError(err error, backoff time.Duration) time.Duration {
-	var apiErr *integrationtelegram.APIError
+func (b PollBindings) classifyError(err error, backoff time.Duration) time.Duration {
+	var apiErr *hosttelegram.APIError
 	if errors.As(err, &apiErr) {
 		switch apiErr.Code {
 		case http.StatusConflict: // 409: another getUpdates consumer or webhook
-			logger.Warning("paidsub: getUpdates conflict (409); another consumer or webhook is active")
+			b.warn("paidsub: getUpdates conflict (409); another consumer or webhook is active")
 			return 30 * time.Second
 		case http.StatusUnauthorized: // 401: token revoked/invalid
-			logger.Warning("paidsub: bot token unauthorized (401); pausing until settings change")
+			b.warn("paidsub: bot token unauthorized (401); pausing until settings change")
 			return 60 * time.Second
 		case http.StatusTooManyRequests:
 			if apiErr.RetryAfter > 0 {
 				return time.Duration(apiErr.RetryAfter) * time.Second
 			}
 		}
-		logger.Warning("paidsub: getUpdates error: ", apiErr.Error())
+		b.warn("paidsub: getUpdates error: ", apiErr.Error())
 		return backoff
 	}
-	logger.Warning("paidsub: getUpdates failed")
+	b.warn("paidsub: getUpdates failed")
 	return backoff
 }
-
-// ---- dispatch ----

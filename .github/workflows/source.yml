@@ -50,6 +50,8 @@ jobs:
             exit 1
           fi
           node tools/source-inputs.mjs deps
+          git merge-base --is-ancestor 220bc59c952a70659778ef39669a25fe3adc07b0 HEAD
+          git merge-base --is-ancestor 8bd78415f38d432031f6708c039cdbb1fbfa2650 HEAD
       - run: go test -race -count=1 ./...
       - run: go vet ./...
       - run: git diff --exit-code
